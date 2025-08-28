@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flashcard Quiz App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .container {
+      width: 400px;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+    }
+    .card {
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 20px;
+      margin: 15px 0;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      background: #fafafa;
+      text-align: center;
+    }
+    .controls, .edit-controls {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #007bff;
+      color: white;
+      font-size: 14px;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    input, textarea {
+      width: 100%;
+      margin: 5px 0;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      margin: 6px 0;
+      padding: 6px;
+      background: #f9f9f9;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    li button {
+      background: #dc3545;
+      margin-left: 5px;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    li button.edit {
+      background: #28a745;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📚 Flashcards</h1>
+    <div class="card" id="flashcard">No cards yet!</div>
+    <div class="controls">
+      <button id="prevBtn">Previous</button>
+      <button id="showBtn">Show Answer</button>
+      <button id="nextBtn">Next</button>
+    </div>
+    
+    <h3>Add / Edit Flashcard</h3>
+    <input type="text" id="questionInput" placeholder="Enter question">
+    <textarea id="answerInput" placeholder="Enter answer"></textarea>
+    <div class="edit-controls">
+      <button id="addBtn">Add</button>
+      <button id="updateBtn" disabled>Update</button>
+    </div>
+    <h3>Flashcards List</h3>
+    <ul id="flashList"></ul>
+  </div>
+
+  <script>
+    // Load from localStorage
+    let flashcards = JSON.parse(localStorage.getItem("flashcards")) || [
+      {question: "What is JavaScript?", answer: "A programming language for web development."},
+      {question: "What is HTML?", answer: "The standard markup language for creating web pages."}
+    ]
+
+    let currentIndex = 0;
+    let showAnswer = false;
+    let editIndex = null;
+
+    const flashcardDiv = document.getElementById("flashcard");
+    const showBtn = document.getElementById("showBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const addBtn = document.getElementById("addBtn");
+    const updateBtn = document.getElementById("updateBtn");
+    const qInput = document.getElementById("questionInput");
+    const aInput = document.getElementById("answerInput");
+    const flashList = document.getElementById("flashList");
+
+    function saveCards() {
+      localStorage.setItem("flashcards", JSON.stringify(flashcards));
+    }
+
+    function renderCard() {
+      if (flashcards.length === 0) {
+        flashcardDiv.innerText = "No cards yet!";
+        return;
+      }
+      let card = flashcards[currentIndex];
+      flashcardDiv.innerText = showAnswer ? card.answer : card.question;
+    }
+
+    function renderList() {
+      flashList.innerHTML = "";
+      flashcards.forEach((card, idx) => {
+        let li = document.createElement("li");
+        li.innerHTML = `
+          <span><b>${card.question}</b></span>
+          <span>
+            <button class="edit" onclick="editCard(${idx})">Edit</button>
+            <button onclick="deleteCard(${idx})">Delete</button>
+          </span>
+        `;
+        flashList.appendChild(li);
+      });
+    }
+
+    showBtn.onclick = () => {
+      showAnswer = !showAnswer;
+      renderCard();
+    };
+
+    prevBtn.onclick = () => {
+      if (flashcards.length > 0) {
+        currentIndex = (currentIndex - 1 + flashcards.length) % flashcards.length;
+        showAnswer = false;
+        renderCard();
+      }
+    };
+
+    nextBtn.onclick = () => {
+      if (flashcards.length > 0) {
+        currentIndex = (currentIndex + 1) % flashcards.length;
+        showAnswer = false;
+        renderCard();
+      }
+    };
+
+    addBtn.onclick = () => {
+      if (qInput.value && aInput.value) {
+        flashcards.push({question: qInput.value, answer: aInput.value});
+        saveCards();
+        qInput.value = "";
+        aInput.value = "";
+        renderList();
+        renderCard();
+      }
+    };
+
+    updateBtn.onclick = () => {
+      if (editIndex !== null && qInput.value && aInput.value) {
+        flashcards[editIndex] = {question: qInput.value, answer: aInput.value};
+        saveCards();
+        editIndex = null;
+        qInput.value = "";
+        aInput.value = "";
+        addBtn.disabled = false;
+        updateBtn.disabled = true;
+        renderList();
+        renderCard();
+      }
+    };
+
+    window.editCard = function(idx) {
+      qInput.value = flashcards[idx].question;
+      aInput.value = flashcards[idx].answer;
+      editIndex = idx;
+      addBtn.disabled = true;
+      updateBtn.disabled = false;
+    };
+
+    window.deleteCard = function(idx) {
+      flashcards.splice(idx, 1);
+      if (currentIndex >= flashcards.length) currentIndex = 0;
+      saveCards();
+      renderList();
+      renderCard();
+    };
+
+    // Initial render
+    renderList();
+    renderCard();
+  </script>
+</body>
+</html>
